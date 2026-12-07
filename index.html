@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0D3B66">
+    <title>Plan Zajęć Live — ANS Gniezno (Inf S1)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            DEFAULT: '#0D3B66',
+                            light: '#164E85',
+                            dark: '#082644'
+                        },
+                        cornsilk: {
+                            DEFAULT: '#FAF0CA',
+                            light: '#FDF9E7',
+                            dark: '#F3E3A8'
+                        },
+                        royalgold: {
+                            DEFAULT: '#F4D35E',
+                            light: '#F8E18B',
+                            dark: '#E5BE35'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #FAF0CA;
+            color: #0D3B66;
+            -webkit-tap-highlight-color: transparent;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #FAF0CA; }
+        ::-webkit-scrollbar-thumb { background: #0D3B66; border-radius: 999px; }
+        .navy-header {
+            background: linear-gradient(145deg, #0D3B66 0%, #154B7E 100%);
+        }
+        .gold-glow {
+            box-shadow: 0 10px 25px -5px rgba(13, 59, 102, 0.14), 0 4px 10px -4px rgba(13, 59, 102, 0.08);
+        }
+        .pulse-dot {
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(244, 211, 94, 0.85); }
+            70% { transform: scale(1); box-shadow: 0 0 0 9px rgba(244, 211, 94, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(244, 211, 94, 0); }
+        }
+        .pb-safe {
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem);
+        }
+        .bottom-nav-safe {
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-safe md:pb-8 selection:bg-royalgold selection:text-navy">
+
+    <!-- Górny pasek nawigacji (Regal Navy & Royal Gold) -->
+    <header class="navy-header text-cornsilk shadow-md sticky top-0 z-40 border-b border-royalgold/25">
+        <div class="max-w-5xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div class="bg-royalgold text-navy p-2 sm:p-2.5 rounded-xl shadow-sm shrink-0">
+                    <i data-lucide="calendar-clock" class="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.3]"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-white leading-tight truncate">ANS Gniezno • e-Plan</h1>
+                        <span class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider bg-royalgold text-navy px-2 py-0.5 rounded-full shrink-0">Inf S1</span>
+                    </div>
+                    <p id="sync-status-text" class="text-[11px] sm:text-xs text-cornsilk/85 mt-0.5 flex items-center gap-1.5 truncate">
+                        <span class="w-2 h-2 rounded-full bg-royalgold inline-block shrink-0"></span>
+                        <span class="truncate">Semestr zimowy 2026/2027</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Przyciski akcji (Desktop & Mobile kompaktowe) -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Przełącznik widoku na większych ekranach -->
+                <div class="hidden md:flex bg-navy-dark/60 p-1 rounded-xl items-center border border-cornsilk/15">
+                    <button id="btn-view-today-desk" onclick="switchView('today')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-royalgold text-navy shadow-sm transition-all flex items-center gap-1.5">
+                        <i data-lucide="clock" class="w-3.5 h-3.5"></i> Dzisiaj
+                    </button>
+                    <button id="btn-view-week-desk" onclick="switchView('week')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-cornsilk/80 hover:text-white transition-all flex items-center gap-1.5">
+                        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Tydzień
+                    </button>
+                </div>
+
+                <!-- Wgraj plan.json z dysku -->
+                <label class="cursor-pointer px-2.5 sm:px-3 py-2 rounded-xl bg-cornsilk/10 hover:bg-cornsilk/20 active:scale-95 border border-cornsilk/20 text-xs font-bold text-cornsilk transition-all flex items-center gap-1.5" title="Wgraj zmodyfikowany plik plan.json">
+                    <i data-lucide="file-json" class="w-4 h-4 text-royalgold"></i>
+                    <span class="hidden sm:inline">Wgraj JSON</span>
+                    <input type="file" id="manual-json-input" accept=".json,application/json" class="hidden" onchange="handleJsonUpload(event)">
+                </label>
+
+                <!-- Oryginalny PDF -->
+                <a href="https://ans-gniezno.edu.pl/wp-content/uploads/2026/11/inf-s1-8.pdf" target="_blank" rel="noopener noreferrer" class="px-2.5 sm:px-3 py-2 rounded-xl bg-royalgold hover:bg-royalgold-light active:scale-95 text-navy font-extrabold text-xs transition-all flex items-center gap-1.5 shadow-sm" title="Otwórz oryginalny PDF uczelni">
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">PDF</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Główny kontener -->
+    <main id="swipe-area" class="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 pt-4 sm:pt-6">
+
+        <!-- Pasek powiadomień -->
+        <div id="alert-banner" class="hidden mb-4 rounded-2xl p-3.5 sm:p-4 border flex items-start justify-between gap-3 shadow-sm">
+            <div class="flex items-start gap-2.5">
+                <i id="alert-icon" data-lucide="info" class="w-5 h-5 mt-0.5 shrink-0"></i>
+                <div>
+                    <h3 id="alert-title" class="font-bold text-sm">Informacja</h3>
+                    <p id="alert-desc" class="text-xs mt-0.5 opacity-90"></p>
+                </div>
+            </div>
+            <button onclick="document.getElementById('alert-banner').classList.add('hidden')" class="p-1 opacity-70 hover:opacity-100">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- WIDOK 1: DZISIAJ (E-Dziennik Live) -->
+        <section id="view-today" class="space-y-4 sm:space-y-5">
+            
+            <!-- Górna karta statusu na żywo -->
+            <div id="live-status-card" class="rounded-2xl sm:rounded-3xl gold-glow border border-navy/15 overflow-hidden transition-all"></div>
+
+            <!-- Nawigacja dniowa + Pasek szybkiego wyboru dni tygodnia -->
+            <div class="bg-cornsilk-light rounded-2xl border border-navy/15 p-3 sm:p-4 shadow-xs space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <button onclick="changeSelectedDay(-1)" aria-label="Poprzedni dzień" class="w-10 h-10 sm:w-auto sm:px-3.5 sm:py-2 rounded-xl bg-cornsilk hover:bg-royalgold/40 active:scale-95 text-navy font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all border border-navy/10">
+                        <i data-lucide="chevron-left" class="w-5 h-5 sm:w-4 sm:h-4"></i>
+                        <span class="hidden sm:inline">Poprzedni</span>
+                    </button>
+                    
+                    <div class="text-center px-1">
+                        <div class="flex items-center justify-center gap-2 flex-wrap">
+                            <h2 id="selected-day-title" class="font-extrabold text-navy text-base sm:text-lg capitalize">—</h2>
+                            <button id="btn-back-to-today" onclick="resetToToday()" class="hidden text-[11px] font-extrabold bg-navy text-royalgold hover:bg-navy-light px-2.5 py-0.5 rounded-full transition-colors shadow-xs">
+                                Wróć na dziś
+                            </button>
+                        </div>
+                        <p id="selected-day-date" class="text-xs text-navy/70 font-semibold mt-0.5">—</p>
+                    </div>
+
+                    <button onclick="changeSelectedDay(1)" aria-label="Następny dzień" class="w-10 h-10 sm:w-auto sm:px-3.5 sm:py-2 rounded-xl bg-cornsilk hover:bg-royalgold/40 active:scale-95 text-navy font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all border border-navy/10">
+                        <span class="hidden sm:inline">Następny</span>
+                        <i data-lucide="chevron-right" class="w-5 h-5 sm:w-4 sm:h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Pasek 5 dni roboczych aktualnego tygodnia (dotykowy) -->
+                <div id="quick-week-strip" class="grid grid-cols-5 gap-1.5 sm:gap-2 pt-1 border-t border-navy/10"></div>
+            </div>
+
+            <!-- Lista zajęć dla wybranego dnia -->
+            <div class="space-y-2.5 sm:space-y-3">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-navy/75 flex items-center gap-1.5">
+                        <i data-lucide="list-checks" class="w-3.5 h-3.5 text-navy"></i> Harmonogram dnia
+                    </h3>
+                    <span id="day-classes-count" class="text-xs font-bold bg-navy/10 text-navy px-2.5 py-0.5 rounded-full">0 zajęć</span>
+                </div>
+                <div id="day-schedule-list" class="space-y-3"></div>
+            </div>
+
+            <!-- Legenda przedmiotów -->
+            <details class="bg-cornsilk-light rounded-2xl border border-navy/15 shadow-xs group overflow-hidden">
+                <summary class="p-3.5 sm:p-4 font-bold text-xs sm:text-sm text-navy cursor-pointer flex items-center justify-between select-none hover:bg-royalgold/20 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <span class="p-1.5 rounded-lg bg-navy text-royalgold">
+                            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                        </span>
+                        Słownik przedmiotów i prowadzących (Legenda 1–10)
+                    </span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-navy/60 group-open:rotate-180 transition-transform"></i>
+                </summary>
+                <div class="px-3.5 sm:px-4 pb-4 pt-2 border-t border-navy/10 grid grid-cols-1 md:grid-cols-2 gap-2 text-xs" id="legend-container"></div>
+            </details>
+        </section>
+
+        <!-- WIDOK 2: PEŁNY PLAN (Siatka tygodnia Poniedziałek - Piątek) -->
+        <section id="view-week" class="hidden space-y-4">
+            <div class="bg-cornsilk-light rounded-2xl border border-navy/15 p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-extrabold text-navy text-base">Plan tygodniowy (Pon – Pt)</h2>
+                    <p id="week-range-label" class="text-xs text-navy/70 font-semibold mt-0.5">Wyświetlany tydzień</p>
+                </div>
+                <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2">
+                    <button onclick="changeSelectedWeek(-7)" class="px-3 py-2 rounded-xl bg-cornsilk hover:bg-royalgold/40 border border-navy/15 text-xs font-bold text-navy flex items-center gap-1 active:scale-95">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i> Poprzedni
+                    </button>
+                    <button onclick="resetToToday()" class="px-3 py-2 rounded-xl bg-navy text-royalgold hover:bg-navy-light text-xs font-bold active:scale-95 shadow-xs">
+                        Bieżący
+                    </button>
+                    <button onclick="changeSelectedWeek(7)" class="px-3 py-2 rounded-xl bg-cornsilk hover:bg-royalgold/40 border border-navy/15 text-xs font-bold text-navy flex items-center gap-1 active:scale-95">
+                        Następny <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Siatka 5-kolumnowa na desktopie, wygodne karty na telefonie -->
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-3" id="week-grid-container"></div>
+        </section>
+
+    </main>
+
+    <!-- Dolny pasek nawigacji wyłącznie na telefony (Mobile Bottom Tab Bar) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-navy text-cornsilk border-t border-royalgold/30 shadow-[0_-4px_20px_rgba(13,59,102,0.2)] px-4 pt-2 bottom-nav-safe">
+        <div class="grid grid-cols-3 gap-2 max-w-md mx-auto">
+            <button id="btn-view-today-mob" onclick="switchView('today')" class="flex flex-col items-center justify-center py-1.5 rounded-xl bg-royalgold text-navy font-extrabold text-[11px] transition-all">
+                <i data-lucide="clock" class="w-4 h-4 mb-0.5"></i>
+                <span>Dzisiaj</span>
+            </button>
+            <button onclick="resetToToday()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-cornsilk/85 hover:text-white active:bg-white/10 font-bold text-[11px] transition-all">
+                <i data-lucide="calendar-check" class="w-4 h-4 mb-0.5 text-royalgold"></i>
+                <span>Teraz</span>
+            </button>
+            <button id="btn-view-week-mob" onclick="switchView('week')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-cornsilk/85 hover:text-white font-bold text-[11px] transition-all">
+                <i data-lucide="layout-grid" class="w-4 h-4 mb-0.5"></i>
+                <span>Tydzień</span>
+            </button>
+        </div>
+    </nav>
+
+    <footer class="hidden md:block max-w-5xl w-full mx-auto px-6 py-5 text-center text-xs text-navy/60 border-t border-navy/10 mt-8">
+        <p>e-Plan Studenta • ANS Gniezno (Informatyka S1, Rok 1, Semestr 1) • Paleta: Regal Navy, Cornsilk & Royal Gold</p>
+    </footer>
+
+    <script>
+        const STORAGE_KEY = 'ans_gniezno_inf_s1_json_v3';
+
+        // Słownik przedmiotów dopasowany estetycznie do palety Navy / Cornsilk / Gold
+        const SUBJECTS_DICT = {
+            0: { name: 'Wydarzenie uczelniane', teacher: 'ANS Gniezno', border: 'border-navy', badge: 'bg-navy text-royalgold' },
+            1: { name: 'Język angielski', teacher: 'mgr A. Jankowiak-Bernaciak', border: 'border-royalgold-dark', badge: 'bg-royalgold/60 text-navy' },
+            2: { name: 'Analiza matematyczna', teacher: 'mgr K. Tomczak', border: 'border-emerald-600', badge: 'bg-emerald-100 text-emerald-900' },
+            3: { name: 'Fizyka', teacher: 'dr inż. N. Bielejewska', border: 'border-orange-500', badge: 'bg-orange-100 text-orange-950' },
+            4: { name: 'Teoretyczne podstawy informatyki', teacher: 'dr hab. inż. R. Różycki', border: 'border-rose-600', badge: 'bg-rose-100 text-rose-950' },
+            5: { name: 'Podstawy filozofii', teacher: 'dr hab. J. Wiśniewski', border: 'border-purple-600', badge: 'bg-purple-100 text-purple-950' },
+            6: { name: 'Podstawy elektrotechniki', teacher: 'dr inż. P. Sujka', border: 'border-sky-600', badge: 'bg-sky-100 text-sky-950' },
+            7: { name: 'Wprowadzenie do programowania', teacher: 'dr inż. R. Mikołajczak', border: 'border-amber-700', badge: 'bg-amber-100 text-amber-950' },
+            8: { name: 'Wychowanie fizyczne: Siłownia', teacher: 'mgr J. Garstka', border: 'border-teal-600', badge: 'bg-teal-100 text-teal-950' },
+            9: { name: 'Szkolenie biblioteczne', teacher: 'mgr H. Paduch', border: 'border-indigo-600', badge: 'bg-indigo-100 text-indigo-950' },
+            10: { name: 'Szkolenie BHP', teacher: 'mgr P. Lichmańska', border: 'border-red-600', badge: 'bg-red-100 text-red-950' }
+        };
+
+        const EMBEDDED_SCHEDULE = {"30.09": [{"time": "13:00 - 15:00", "code": 0, "customTitle": "Spotkanie organizacyjne", "customTeacher": "Władze wydziału / Opiekun roku", "form": "Organizacyjne", "room": "Sala 104 (budynek 4, ul. Wrzesińska 43-55)"}], "07.10": [{"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "14.10": [{"time": "09:45 - 11:15", "code": 10, "form": "Szkolenie", "room": "Sala 104 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 10, "form": "Szkolenie", "room": "Sala 104 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "21.10": [{"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "28.10": [{"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "04.11": [{"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "18.11": [{"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "16:45 - 18:15", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "25.11": [{"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "02.12": [{"time": "08:00 - 09:30", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "09.12": [{"time": "08:00 - 09:30", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "16.12": [{"time": "08:00 - 09:30", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Projekt", "room": "Sala 5 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "13.01": [{"time": "08:00 - 09:30", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Projekt", "room": "Sala 5 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "20.01": [{"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "27.01": [{"time": "08:00 - 09:30", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Projekt", "room": "Sala 5 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "03.02": [{"time": "08:00 - 09:30", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Projekt", "room": "Sala 5 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "10.02": [{"time": "08:00 - 09:30", "code": 4, "form": "Laboratorium", "room": "Sala 5 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 4, "form": "Projekt", "room": "Sala 5 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Projekt", "room": "Sala 5 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 2, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "17.02": [{"time": "08:45 - 10:15", "code": 4, "form": "Projekt", "room": "Sala 5 (bud. B4)"}, {"time": "10:30 - 11:15", "code": 4, "form": "Projekt", "room": "Sala 5 (bud. B4)"}], "08.10": [{"time": "09:45 - 11:15", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}], "15.10": [{"time": "09:45 - 11:15", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}], "22.10": [{"time": "09:45 - 11:15", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}], "29.10": [{"time": "09:45 - 11:15", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}], "05.11": [{"time": "09:45 - 11:15", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}], "03.12": [{"time": "09:45 - 11:15", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}], "10.12": [{"time": "09:45 - 11:15", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}, {"time": "11:30 - 13:00", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}], "17.12": [{"time": "09:45 - 11:15", "code": 4, "form": "Wykład (Zdalnie)", "room": "Zajęcia zdalne (Online)"}], "02.10": [{"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "09.10": [{"time": "09:45 - 11:15", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}], "16.10": [{"time": "14:50 - 16:20", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "16:25 - 18:10", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}], "23.10": [{"time": "09:45 - 11:15", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "30.10": [{"time": "14:50 - 16:20", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "16:25 - 18:10", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "06.11": [{"time": "09:45 - 11:15", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "13.11": [{"time": "14:50 - 16:20", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "16:25 - 18:10", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "20.11": [{"time": "08:00 - 09:30", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "27.11": [{"time": "14:50 - 16:20", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "16:25 - 18:10", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "04.12": [{"time": "09:45 - 11:15", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "11.12": [{"time": "14:50 - 16:20", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "16:25 - 18:10", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "18.12": [{"time": "13:15 - 14:45", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "08.01": [{"time": "14:50 - 16:20", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "16:25 - 18:10", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "15.01": [{"time": "09:45 - 11:15", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "22.01": [{"time": "14:50 - 16:20", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "16:25 - 18:10", "code": 2, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "29.01": [{"time": "09:45 - 11:15", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 3, "form": "Wykład", "room": "Sala 106 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 3, "form": "Ćwiczenia", "room": "Sala 106 (bud. B4)"}, {"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "05.02": [{"time": "18:30 - 20:00", "code": 8, "form": "Ćwiczenia", "room": "Centrum Szymański Fitness (ul. Mieszka I 28)"}], "05.10": [{"time": "08:00 - 16:30", "code": 0, "customTitle": "Uroczysta Inauguracja Roku Akademickiego", "customTeacher": "ANS Gniezno", "form": "Uroczystość", "room": "Aula główna"}], "12.10": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}, {"time": "11:30 - 13:00", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "19.10": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)", "cancelled": true}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)", "cancelled": true}, {"time": "11:30 - 13:00", "code": 9, "form": "Szkolenie", "room": "Sala 019 (bud. B7)"}, {"time": "13:15 - 14:45", "code": 9, "form": "Szkolenie", "room": "Sala 019 (bud. B7)"}], "26.10": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}], "09.11": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}, {"time": "11:30 - 13:00", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "16.11": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}, {"time": "12:30 - 14:00", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "14:15 - 15:00", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "23.11": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)", "cancelled": true}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)", "cancelled": true}], "30.11": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}], "07.12": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}, {"time": "12:30 - 14:00", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "14:15 - 15:00", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "14.12": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}, {"time": "12:30 - 14:00", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "14:15 - 15:00", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "11.01": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}, {"time": "11:30 - 13:00", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "16:45 - 18:15", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "18.01": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}, {"time": "11:30 - 13:00", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "25.01": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}, {"time": "11:30 - 13:00", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "01.02": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}, {"time": "11:30 - 13:00", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "15:00 - 16:30", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "16:45 - 18:15", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "08.02": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}, {"time": "11:30 - 13:00", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "15.02": [{"time": "08:00 - 09:30", "code": 7, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "09:45 - 11:15", "code": 7, "form": "Laboratorium", "room": "Sala 111 (bud. B5)"}, {"time": "11:30 - 13:00", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "13:15 - 14:45", "code": 5, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "13.10": [{"time": "10:45 - 12:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "12:30 - 14:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "14:15 - 15:45", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "16:00 - 17:30", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "20.10": [{"time": "10:45 - 12:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "12:30 - 14:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "14:15 - 15:45", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "16:00 - 17:30", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "27.10": [{"time": "13:00 - 14:30", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "14:45 - 16:15", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "03.11": [{"time": "10:45 - 12:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)", "cancelled": true}, {"time": "12:30 - 14:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)", "cancelled": true}, {"time": "14:15 - 15:45", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "16:00 - 17:30", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "10.11": [{"time": "09:45 - 11:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "13:30 - 15:00", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "17.11": [{"time": "09:45 - 11:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "13:30 - 15:00", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "24.11": [{"time": "09:45 - 11:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "13:30 - 15:00", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "01.12": [{"time": "10:45 - 12:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "12:30 - 14:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "14:15 - 15:45", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "16:00 - 17:30", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "08.12": [{"time": "09:45 - 11:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "13:30 - 15:00", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "15.12": [{"time": "09:45 - 11:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "13:30 - 15:00", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "22.12": [{"time": "10:45 - 12:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "12:30 - 14:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "14:15 - 15:45", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "16:00 - 17:30", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "12.01": [{"time": "10:45 - 12:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "12:30 - 14:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "14:15 - 15:45", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "16:00 - 17:30", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "19.01": [{"time": "09:45 - 11:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "13:30 - 15:00", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "26.01": [{"time": "09:45 - 11:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "13:30 - 15:00", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "02.02": [{"time": "14:15 - 15:45", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "16:00 - 17:30", "code": 2, "form": "Wykład", "room": "Sala 208 (bud. B4)"}], "09.02": [{"time": "09:45 - 11:15", "code": 6, "form": "Wykład", "room": "Sala 208 (bud. B4)"}, {"time": "11:30 - 13:00", "code": 6, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}, {"time": "13:30 - 15:00", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}], "16.02": [{"time": "13:30 - 15:00", "code": 1, "form": "Ćwiczenia", "room": "Sala 208 (bud. B4)"}]};
+
+        const POLISH_DAYS = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+        const POLISH_DAYS_SHORT = ['Nd', 'Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob'];
+        const POLISH_MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+
+        let scheduleData = {};
+        let selectedDate = new Date();
+        let currentView = 'today';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderLegend();
+            setupTouchSwipe();
+
+            const savedCustom = localStorage.getItem(STORAGE_KEY);
+            if (savedCustom) {
+                try {
+                    const parsed = JSON.parse(savedCustom);
+                    if (parsed && parsed.schedule) {
+                        scheduleData = normalizeSchedule(parsed.schedule);
+                        updateSyncStatus(`Własny plan.json (${parsed.timestamp})`);
+                    }
+                } catch (e) {
+                    scheduleData = normalizeSchedule(EMBEDDED_SCHEDULE);
+                }
+            } else {
+                scheduleData = normalizeSchedule(EMBEDDED_SCHEDULE);
+            }
+
+            renderAllViews();
+
+            setInterval(() => {
+                updateLiveStatusCard();
+            }, 1000);
+        });
+
+        // Obsługa przesuwania palcem na telefonach (Swipe Left / Right)
+        function setupTouchSwipe() {
+            const area = document.getElementById('swipe-area');
+            let touchStartX = 0;
+            let touchStartY = 0;
+
+            area.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+                touchStartY = e.changedTouches[0].screenY;
+            }, { passive: true });
+
+            area.addEventListener('touchend', (e) => {
+                const dx = e.changedTouches[0].screenX - touchStartX;
+                const dy = e.changedTouches[0].screenY - touchStartY;
+                // Reaguj tylko na wyraźny poziomy ruch (min. 65px)
+                if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                    if (currentView === 'today') {
+                        changeSelectedDay(dx < 0 ? 1 : -1);
+                    } else {
+                        changeSelectedWeek(dx < 0 ? 7 : -7);
+                    }
+                }
+            }, { passive: true });
+        }
+
+        function normalizeSchedule(rawMap) {
+            const result = {};
+            for (const [dateKey, items] of Object.entries(rawMap)) {
+                if (!Array.isArray(items)) continue;
+                result[dateKey] = items.map(item => {
+                    const parts = (item.time || '08:00 - 09:30').split('-').map(s => s.trim());
+                    const [sh, sm] = (parts[0] || '08:00').split(':').map(Number);
+                    const [eh, em] = (parts[1] || '09:30').split(':').map(Number);
+                    const code = item.code ?? 0;
+                    const dict = SUBJECTS_DICT[code] || SUBJECTS_DICT[0];
+
+                    return {
+                        startMin: (sh * 60) + (sm || 0),
+                        endMin: (eh * 60) + (em || 0),
+                        timeStr: `${String(sh).padStart(2, '0')}:${String(sm || 0).padStart(2, '0')} - ${String(eh).padStart(2, '0')}:${String(em || 0).padStart(2, '0')}`,
+                        subjectNum: code,
+                        subjectName: item.customTitle || dict.name,
+                        teacher: item.customTeacher || dict.teacher,
+                        border: dict.border,
+                        badge: dict.badge,
+                        form: item.form || 'Zajęcia',
+                        room: item.room || 'Brak danych o sali',
+                        cancelled: Boolean(item.cancelled)
+                    };
+                }).sort((a, b) => a.startMin - b.startMin);
+            }
+            return result;
+        }
+
+        function handleJsonUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const jsonObj = JSON.parse(e.target.result);
+                    const normalized = normalizeSchedule(jsonObj);
+                    if (Object.keys(normalized).length === 0) {
+                        showAlert('Błędny plik JSON', 'Plik nie zawiera dat w formacie "DD.MM".', 'error');
+                        return;
+                    }
+                    scheduleData = normalized;
+                    const nowStr = new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        timestamp: `${new Date().toLocaleDateString('pl-PL')} ${nowStr}`,
+                        schedule: jsonObj
+                    }));
+                    updateSyncStatus(`Wczytano: ${file.name} (${nowStr})`);
+                    showAlert('Plan zaktualizowany!', `Załadowano dane z pliku ${file.name}.`, 'success');
+                    renderAllViews();
+                } catch (err) {
+                    showAlert('Błąd składni JSON', 'Sprawdź poprawność nawiasów i przecinków w pliku plan.json.', 'error');
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+            event.target.value = '';
+        }
+
+        function renderLegend() {
+            const container = document.getElementById('legend-container');
+            container.innerHTML = Object.entries(SUBJECTS_DICT)
+                .filter(([num]) => Number(num) > 0)
+                .map(([num, info]) => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cornsilk/70 border border-navy/10">
+                        <div class="min-w-0">
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-navy text-royalgold font-extrabold text-[11px] mr-1.5">${num}</span>
+                            <span class="font-bold text-navy">${info.name}</span>
+                        </div>
+                        <span class="text-navy/70 text-[11px] font-medium shrink-0">${info.teacher}</span>
+                    </div>
+                `).join('');
+        }
+
+        function updateSyncStatus(text) {
+            const el = document.getElementById('sync-status-text');
+            el.innerHTML = `<span class="w-2 h-2 rounded-full bg-royalgold inline-block shrink-0"></span> <span class="truncate">${text}</span>`;
+        }
+
+        function showAlert(title, desc, type = 'info') {
+            const banner = document.getElementById('alert-banner');
+            const titleEl = document.getElementById('alert-title');
+            const descEl = document.getElementById('alert-desc');
+            const iconEl = document.getElementById('alert-icon');
+
+            banner.className = 'mb-4 rounded-2xl p-3.5 sm:p-4 border flex items-start justify-between gap-3 shadow-sm';
+            if (type === 'error') {
+                banner.classList.add('bg-rose-100', 'border-rose-300', 'text-rose-950');
+                iconEl.setAttribute('data-lucide', 'alert-triangle');
+            } else if (type === 'success') {
+                banner.classList.add('bg-navy', 'border-royalgold', 'text-cornsilk');
+                iconEl.setAttribute('data-lucide', 'check-circle-2');
+            } else {
+                banner.classList.add('bg-royalgold/40', 'border-navy/20', 'text-navy');
+                iconEl.setAttribute('data-lucide', 'info');
+            }
+
+            titleEl.textContent = title;
+            descEl.textContent = desc;
+            banner.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function formatDateKey(dateObj) {
+            const dd = String(dateObj.getDate()).padStart(2, '0');
+            const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+            return `${dd}.${mm}`;
+        }
+
+        function isSameDay(d1, d2) {
+            return d1.getDate() === d2.getDate() &&
+                   d1.getMonth() === d2.getMonth() &&
+                   d1.getFullYear() === d2.getFullYear();
+        }
+
+        function switchView(viewName) {
+            currentView = viewName;
+            const todaySection = document.getElementById('view-today');
+            const weekSection = document.getElementById('view-week');
+
+            const btnTodayDesk = document.getElementById('btn-view-today-desk');
+            const btnWeekDesk = document.getElementById('btn-view-week-desk');
+            const btnTodayMob = document.getElementById('btn-view-today-mob');
+            const btnWeekMob = document.getElementById('btn-view-week-mob');
+
+            if (viewName === 'today') {
+                todaySection.classList.remove('hidden');
+                weekSection.classList.add('hidden');
+
+                if (btnTodayDesk) btnTodayDesk.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-royalgold text-navy shadow-sm transition-all flex items-center gap-1.5';
+                if (btnWeekDesk) btnWeekDesk.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-cornsilk/80 hover:text-white transition-all flex items-center gap-1.5';
+
+                btnTodayMob.className = 'flex flex-col items-center justify-center py-1.5 rounded-xl bg-royalgold text-navy font-extrabold text-[11px] transition-all';
+                btnWeekMob.className = 'flex flex-col items-center justify-center py-1.5 rounded-xl text-cornsilk/85 hover:text-white font-bold text-[11px] transition-all';
+            } else {
+                todaySection.classList.add('hidden');
+                weekSection.classList.remove('hidden');
+
+                if (btnWeekDesk) btnWeekDesk.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-royalgold text-navy shadow-sm transition-all flex items-center gap-1.5';
+                if (btnTodayDesk) btnTodayDesk.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-cornsilk/80 hover:text-white transition-all flex items-center gap-1.5';
+
+                btnWeekMob.className = 'flex flex-col items-center justify-center py-1.5 rounded-xl bg-royalgold text-navy font-extrabold text-[11px] transition-all';
+                btnTodayMob.className = 'flex flex-col items-center justify-center py-1.5 rounded-xl text-cornsilk/85 hover:text-white font-bold text-[11px] transition-all';
+
+                renderWeekView();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        function changeSelectedDay(delta) {
+            selectedDate.setDate(selectedDate.getDate() + delta);
+            renderAllViews();
+        }
+
+        function changeSelectedWeek(deltaDays) {
+            selectedDate.setDate(selectedDate.getDate() + deltaDays);
+            renderAllViews();
+        }
+
+        function selectSpecificDate(year, month, day) {
+            selectedDate = new Date(year, month, day);
+            renderAllViews();
+        }
+
+        function resetToToday() {
+            selectedDate = new Date();
+            renderAllViews();
+        }
+
+        function renderAllViews() {
+            renderDayHeader();
+            renderQuickWeekStrip();
+            renderDayScheduleList();
+            updateLiveStatusCard();
+            if (currentView === 'week') {
+                renderWeekView();
+            }
+            lucide.createIcons();
+        }
+
+        function renderDayHeader() {
+            const now = new Date();
+            const isToday = isSameDay(selectedDate, now);
+            const dayName = POLISH_DAYS[selectedDate.getDay()];
+            const dateFull = `${selectedDate.getDate()} ${POLISH_MONTHS[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
+
+            document.getElementById('selected-day-title').textContent = isToday ? `Dzisiaj • ${dayName}` : dayName;
+            document.getElementById('selected-day-date').textContent = dateFull;
+
+            const backBtn = document.getElementById('btn-back-to-today');
+            if (isToday) {
+                backBtn.classList.add('hidden');
+            } else {
+                backBtn.classList.remove('hidden');
+            }
+        }
+
+        // Pasek 5 dni roboczych do szybkiego przełączania palcem
+        function renderQuickWeekStrip() {
+            const strip = document.getElementById('quick-week-strip');
+            const base = new Date(selectedDate);
+            const day = base.getDay();
+            const diffToMonday = day === 0 ? -6 : 1 - day;
+            const monday = new Date(base);
+            monday.setDate(base.getDate() + diffToMonday);
+
+            const now = new Date();
+            let html = '';
+
+            for (let i = 0; i < 5; i++) {
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                const key = formatDateKey(d);
+                const isSelected = isSameDay(d, selectedDate);
+                const isToday = isSameDay(d, now);
+                const hasClasses = (scheduleData[key] || []).some(c => !c.cancelled);
+
+                const btnStyle = isSelected
+                    ? 'bg-navy text-cornsilk border-navy shadow-sm scale-[1.02]'
+                    : isToday
+                        ? 'bg-royalgold/55 text-navy border-navy/30 font-extrabold'
+                        : 'bg-cornsilk/60 text-navy/80 border-navy/10 hover:bg-royalgold/30';
+
+                html += `
+                    <button onclick="selectSpecificDate(${d.getFullYear()}, ${d.getMonth()}, ${d.getDate()})"
+                            class="py-2 px-1 rounded-xl border text-center transition-all flex flex-col items-center justify-center ${btnStyle}">
+                        <span class="text-[10px] uppercase tracking-wider font-bold ${isSelected ? 'text-royalgold' : 'opacity-75'}">${POLISH_DAYS_SHORT[d.getDay()]}</span>
+                        <span class="text-xs sm:text-sm font-extrabold mt-0.5">${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}</span>
+                        <span class="w-1.5 h-1.5 rounded-full mt-1 ${hasClasses ? (isSelected ? 'bg-royalgold' : 'bg-navy') : 'bg-transparent'}"></span>
+                    </button>
+                `;
+            }
+            strip.innerHTML = html;
+        }
+
+        function formatCountdown(totalSeconds) {
+            if (totalSeconds < 0) totalSeconds = 0;
+            const hrs = Math.floor(totalSeconds / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            const secs = totalSeconds % 60;
+
+            if (hrs > 0) {
+                return `${hrs}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+            }
+            return `${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+        }
+
+        // Karta statusu na żywo w kolorach Regal Navy & Royal Gold
+        function updateLiveStatusCard() {
+            const card = document.getElementById('live-status-card');
+            const now = new Date();
+            const dayOfWeek = now.getDay();
+            const todayKey = formatDateKey(now);
+            const allTodayClasses = scheduleData[todayKey] || [];
+            const activeTodayClasses = allTodayClasses.filter(c => !c.cancelled);
+            const currentSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+            // 1. Weekend
+            if (dayOfWeek === 0 || dayOfWeek === 6) {
+                const nextMonday = new Date(now);
+                nextMonday.setDate(now.getDate() + (dayOfWeek === 6 ? 2 : 1));
+                const monKey = formatDateKey(nextMonday);
+                const monClasses = (scheduleData[monKey] || []).filter(c => !c.cancelled);
+
+                card.innerHTML = `
+                    <div class="bg-navy p-5 sm:p-6 text-cornsilk">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div class="flex items-start sm:items-center gap-3.5 sm:gap-4">
+                                <div class="bg-royalgold text-navy p-3 rounded-2xl shrink-0 shadow-sm">
+                                    <i data-lucide="coffee" class="w-7 h-7"></i>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider bg-royalgold/20 text-royalgold border border-royalgold/30 px-2.5 py-0.5 rounded-full">Weekend</span>
+                                    <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1">Czas wolny od zajęć</h2>
+                                    <p class="text-xs sm:text-sm text-cornsilk/80 mt-0.5">Kolejne zajęcia dopiero w poniedziałek (${monKey}).</p>
+                                </div>
+                            </div>
+                            ${monClasses.length > 0 ? `
+                                <div class="bg-navy-dark/70 border border-royalgold/25 rounded-2xl p-3.5 text-left min-w-[230px]">
+                                    <p class="text-[10px] uppercase tracking-wider text-royalgold font-extrabold">Poniedziałek (${monKey}) start:</p>
+                                    <p class="font-bold text-sm text-white mt-0.5">${monClasses[0].subjectName}</p>
+                                    <p class="text-xs text-cornsilk/80 mt-0.5">${monClasses[0].timeStr} • ${monClasses[0].room}</p>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            // 2. Dzień wolny w tygodniu
+            if (activeTodayClasses.length === 0) {
+                card.innerHTML = `
+                    <div class="p-5 sm:p-6 bg-cornsilk-light flex items-center gap-3.5 sm:gap-4">
+                        <div class="bg-navy text-royalgold p-3.5 rounded-2xl shrink-0 shadow-xs">
+                            <i data-lucide="smile" class="w-7 h-7"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-royalgold text-navy px-2.5 py-0.5 rounded-full">Dzień wolny</span>
+                            <h2 class="text-lg sm:text-xl font-extrabold text-navy mt-1">Dzisiaj (${todayKey}) brak aktywnych zajęć</h2>
+                            <p class="text-xs text-navy/70 mt-0.5">Przesuń palcem w lewo lub kliknij inny dzień tygodnia, aby podejrzeć plan.</p>
+                        </div>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            // 3. Trwające zajęcia
+            const currentClass = activeTodayClasses.find(c => currentSeconds >= c.startMin * 60 && currentSeconds < c.endMin * 60);
+
+            if (currentClass) {
+                const endSec = currentClass.endMin * 60;
+                const startSec = currentClass.startMin * 60;
+                const remainingSec = endSec - currentSeconds;
+                const progressPct = Math.min(100, Math.max(0, ((currentSeconds - startSec) / (endSec - startSec)) * 100));
+                const nextClass = activeTodayClasses.find(c => c.startMin * 60 >= endSec);
+
+                card.innerHTML = `
+                    <div class="bg-navy p-5 sm:p-6 text-cornsilk">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                            <div class="space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-royalgold pulse-dot"></span>
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider bg-royalgold text-navy px-2.5 py-0.5 rounded-full">Trwają zajęcia • ${currentClass.form}</span>
+                                    <span class="text-xs font-bold text-royalgold">${currentClass.timeStr}</span>
+                                </div>
+                                <h2 class="text-xl sm:text-3xl font-extrabold text-white tracking-tight leading-snug">${currentClass.subjectName}</h2>
+                                <div class="flex flex-wrap items-center gap-2.5 sm:gap-4 text-xs sm:text-sm pt-1">
+                                    <span class="inline-flex items-center gap-1.5 font-extrabold bg-royalgold/15 border border-royalgold/35 text-royalgold px-3 py-1.5 rounded-xl">
+                                        <i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i> ${currentClass.room}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1.5 text-cornsilk/90 font-medium">
+                                        <i data-lucide="user" class="w-4 h-4 text-royalgold shrink-0"></i> ${currentClass.teacher}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="bg-navy-dark/80 border border-royalgold/30 rounded-2xl p-4 text-center md:min-w-[210px] shrink-0">
+                                <p class="text-[10px] uppercase tracking-wider font-extrabold text-royalgold">Do końca zajęć pozostało</p>
+                                <p class="text-2xl sm:text-3xl font-mono font-extrabold text-white mt-1 tracking-tight">${formatCountdown(remainingSec)}</p>
+                                <div class="w-full bg-cornsilk/15 h-2 rounded-full mt-3 overflow-hidden">
+                                    <div class="bg-royalgold h-full rounded-full transition-all duration-1000" style="width: ${progressPct}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    ${nextClass ? `
+                        <div class="bg-royalgold text-navy px-4 sm:px-6 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 font-semibold border-t border-navy/10">
+                            <span><strong>Następnie (${nextClass.timeStr}):</strong> ${nextClass.subjectName} (${nextClass.form})</span>
+                            <span class="font-extrabold bg-navy text-cornsilk px-2.5 py-0.5 rounded-lg">${nextClass.room}</span>
+                        </div>
+                    ` : ''}
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            // 4. Przed zajęciami / Przerwa / Okienko
+            const upcomingClass = activeTodayClasses.find(c => c.startMin * 60 > currentSeconds);
+
+            if (upcomingClass) {
+                const startSec = upcomingClass.startMin * 60;
+                const waitSec = startSec - currentSeconds;
+                const isBeforeFirst = activeTodayClasses[0] === upcomingClass;
+                const gapMinutes = Math.floor(waitSec / 60);
+                const statusLabel = isBeforeFirst
+                    ? 'Przed rozpoczęciem zajęć'
+                    : (gapMinutes > 30 ? 'Okienko między zajęciami' : 'Przerwa między zajęciami');
+
+                card.innerHTML = `
+                    <div class="bg-gradient-to-br from-royalgold via-royalgold to-royalgold-dark p-5 sm:p-6 text-navy">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider bg-navy text-royalgold px-2.5 py-0.5 rounded-full">${statusLabel}</span>
+                                </div>
+                                <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug">
+                                    Następnie: ${upcomingClass.subjectName} <span class="font-semibold opacity-80">(${upcomingClass.form})</span>
+                                </h2>
+                                <div class="flex flex-wrap items-center gap-2.5 sm:gap-4 text-xs sm:text-sm pt-1">
+                                    <span class="inline-flex items-center gap-1.5 font-extrabold bg-navy text-cornsilk px-3 py-1.5 rounded-xl shadow-xs">
+                                        <i data-lucide="map-pin" class="w-4 h-4 text-royalgold shrink-0"></i> ${upcomingClass.room}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1.5 font-bold">
+                                        <i data-lucide="clock" class="w-4 h-4 shrink-0"></i> Start o ${upcomingClass.timeStr.split('-')[0].trim()}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1.5 font-semibold opacity-90">
+                                        <i data-lucide="user" class="w-4 h-4 shrink-0"></i> ${upcomingClass.teacher}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="bg-navy text-cornsilk rounded-2xl p-4 text-center md:min-w-[210px] shrink-0 shadow-md">
+                                <p class="text-[10px] uppercase tracking-wider font-extrabold text-royalgold">Rozpoczęcie za</p>
+                                <p class="text-2xl sm:text-3xl font-mono font-extrabold text-white mt-1 tracking-tight">${formatCountdown(waitSec)}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            // 5. Koniec zajęć na dziś
+            card.innerHTML = `
+                <div class="p-5 sm:p-6 bg-navy text-cornsilk flex items-center gap-3.5 sm:gap-4">
+                    <div class="bg-royalgold text-navy p-3.5 rounded-2xl shrink-0 shadow-sm">
+                        <i data-lucide="check-circle" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider bg-royalgold/20 text-royalgold border border-royalgold/30 px-2.5 py-0.5 rounded-full">Koniec na dziś</span>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-white mt-1">Wszystkie dzisiejsze zajęcia zakończone</h2>
+                        <p class="text-xs text-cornsilk/80 mt-0.5">Ukończono ${activeTodayClasses.length} ${activeTodayClasses.length === 1 ? 'blok zajęciowy' : 'bloki zajęciowe'}. Sprawdź plan na jutro poniżej.</p>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function renderDayScheduleList() {
+            const listContainer = document.getElementById('day-schedule-list');
+            const countLabel = document.getElementById('day-classes-count');
+            const dateKey = formatDateKey(selectedDate);
+            const classes = scheduleData[dateKey] || [];
+            const activeCount = classes.filter(c => !c.cancelled).length;
+
+            countLabel.textContent = `${activeCount} ${activeCount === 1 ? 'blok' : (activeCount >= 2 && activeCount <= 4 ? 'bloki' : 'bloków')}`;
+
+            if (classes.length === 0) {
+                const isWeekend = selectedDate.getDay() === 0 || selectedDate.getDay() === 6;
+                listContainer.innerHTML = `
+                    <div class="bg-cornsilk-light rounded-2xl border border-navy/15 p-8 sm:p-10 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-navy text-royalgold flex items-center justify-center mx-auto mb-3 shadow-xs">
+                            <i data-lucide="${isWeekend ? 'sun' : 'calendar-off'}" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="font-extrabold text-navy text-base">${isWeekend ? 'Weekend – brak zajęć' : 'Brak zaplanowanych zajęć'}</h4>
+                        <p class="text-xs text-navy/70 mt-1 max-w-sm mx-auto">
+                            Dla daty <strong>${dateKey}</strong> nie ma żadnych zajęć w harmonogramie.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            const now = new Date();
+            const isToday = isSameDay(selectedDate, now);
+            const currentMin = now.getHours() * 60 + now.getMinutes();
+
+            listContainer.innerHTML = classes.map((cls, idx) => {
+                let statusState = 'upcoming';
+                if (cls.cancelled) {
+                    statusState = 'cancelled';
+                } else if (isToday) {
+                    if (currentMin >= cls.endMin) statusState = 'past';
+                    else if (currentMin >= cls.startMin && currentMin < cls.endMin) statusState = 'active';
+                } else if (selectedDate < new Date(now.getFullYear(), now.getMonth(), now.getDate())) {
+                    statusState = 'past';
+                }
+
+                // Okienko między nieodwołanymi zajęciami
+                let gapHtml = '';
+                if (idx > 0 && !cls.cancelled && !classes[idx - 1].cancelled) {
+                    const prevEnd = classes[idx - 1].endMin;
+                    const diff = cls.startMin - prevEnd;
+                    if (diff > 30) {
+                        const h = Math.floor(diff / 60);
+                        const m = diff % 60;
+                        const gapStr = h > 0 ? `${h} godz. ${m > 0 ? m + ' min' : ''}` : `${m} min`;
+                        gapHtml = `
+                            <div class="flex items-center gap-3 py-1 px-2">
+                                <div class="h-px bg-navy/20 flex-1"></div>
+                                <span class="text-[11px] font-extrabold text-navy bg-royalgold/60 border border-navy/15 px-3 py-1 rounded-full flex items-center gap-1.5">
+                                    <i data-lucide="hourglass" class="w-3.5 h-3.5"></i> Okienko: ${gapStr}
+                                </span>
+                                <div class="h-px bg-navy/20 flex-1"></div>
+                            </div>
+                        `;
+                    }
+                }
+
+                const cardClasses = statusState === 'cancelled'
+                    ? 'bg-rose-50/80 border-rose-300 opacity-70'
+                    : statusState === 'past'
+                        ? 'bg-cornsilk-light/65 border-navy/10 opacity-65'
+                        : statusState === 'active'
+                            ? 'bg-white border-navy ring-2 ring-royalgold shadow-md'
+                            : 'bg-cornsilk-light border-navy/15 hover:border-navy/40 shadow-xs';
+
+                const [startTime, endTime] = cls.timeStr.split('-').map(s => s.trim());
+
+                return `
+                    ${gapHtml}
+                    <div class="rounded-2xl border-l-[5px] ${cls.cancelled ? 'border-l-rose-600' : cls.border} border p-3.5 sm:p-4 transition-all ${cardClasses}">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-start gap-3">
+                                <!-- Kafelek godziny -->
+                                <div class="bg-navy text-cornsilk rounded-xl px-2.5 py-2 text-center min-w-[78px] sm:min-w-[96px] shrink-0 shadow-xs ${cls.cancelled ? 'opacity-50 line-through' : ''}">
+                                    <div class="text-xs sm:text-sm font-extrabold text-royalgold leading-tight">${startTime}</div>
+                                    <div class="text-[9px] uppercase tracking-wider text-cornsilk/60 font-bold my-0.5">do</div>
+                                    <div class="text-xs font-bold text-white leading-tight">${endTime}</div>
+                                </div>
+
+                                <!-- Nazwa przedmiotu i prowadzący -->
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-md ${cls.badge}">${cls.form}</span>
+                                        ${cls.cancelled ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-rose-600 text-white">ODWOŁANE</span>' : ''}
+                                        ${statusState === 'active' ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-navy text-royalgold animate-pulse">TRWAJĄ TERAZ</span>' : ''}
+                                        ${statusState === 'past' ? '<span class="text-[10px] font-bold text-navy/50">Zakończone</span>' : ''}
+                                    </div>
+                                    <h4 class="font-extrabold text-navy text-sm sm:text-base mt-1 leading-snug ${cls.cancelled ? 'line-through opacity-70' : ''}">${cls.subjectName}</h4>
+                                    <p class="text-xs text-navy/75 font-medium mt-0.5 flex items-center gap-1.5">
+                                        <i data-lucide="user" class="w-3.5 h-3.5 text-navy/50 shrink-0"></i>
+                                        <span class="truncate">${cls.teacher}</span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Sala / Lokalizacja -->
+                            <div class="sm:text-right flex sm:flex-col items-center sm:items-end justify-between border-t sm:border-t-0 pt-2.5 sm:pt-0 border-navy/10 gap-2">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-navy bg-royalgold/65 px-3 py-1.5 rounded-xl border border-navy/15">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-navy shrink-0"></i>
+                                    <span>${cls.room}</span>
+                                </span>
+                                ${cls.subjectNum > 0 ? `<span class="text-[10px] font-bold text-navy/50">Kod: ${cls.subjectNum}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderWeekView() {
+            const container = document.getElementById('week-grid-container');
+            const rangeLabel = document.getElementById('week-range-label');
+
+            const base = new Date(selectedDate);
+            const day = base.getDay();
+            const diffToMonday = day === 0 ? -6 : 1 - day;
+            const monday = new Date(base);
+            monday.setDate(base.getDate() + diffToMonday);
+
+            const friday = new Date(monday);
+            friday.setDate(monday.getDate() + 4);
+
+            rangeLabel.textContent = `Tydzień: ${formatDateKey(monday)} – ${formatDateKey(friday)}.${friday.getFullYear()}`;
+
+            const now = new Date();
+            let html = '';
+
+            for (let i = 0; i < 5; i++) {
+                const currentDayDate = new Date(monday);
+                currentDayDate.setDate(monday.getDate() + i);
+                const key = formatDateKey(currentDayDate);
+                const dayClasses = scheduleData[key] || [];
+                const isToday = isSameDay(currentDayDate, now);
+
+                html += `
+                    <div class="bg-cornsilk-light rounded-2xl border ${isToday ? 'border-navy ring-2 ring-royalgold shadow-md' : 'border-navy/15 shadow-xs'} flex flex-col overflow-hidden">
+                        <div class="p-3 ${isToday ? 'bg-navy text-cornsilk' : 'bg-cornsilk border-b border-navy/15 text-navy'}">
+                            <div class="flex items-center justify-between">
+                                <span class="font-extrabold text-sm">${POLISH_DAYS[currentDayDate.getDay()]}</span>
+                                ${isToday ? '<span class="text-[10px] font-extrabold uppercase bg-royalgold text-navy px-2 py-0.5 rounded-full">Dziś</span>' : ''}
+                            </div>
+                            <p class="text-xs ${isToday ? 'text-royalgold' : 'text-navy/70'} font-bold mt-0.5">${key}</p>
+                        </div>
+
+                        <div class="p-2.5 space-y-2.5 flex-1">
+                            ${dayClasses.length === 0 ? `
+                                <div class="text-center py-6 text-xs font-semibold text-navy/45">
+                                    Brak zajęć
+                                </div>
+                            ` : dayClasses.map(cls => `
+                                <div class="p-2.5 rounded-xl bg-white border-l-4 ${cls.cancelled ? 'border-l-rose-600 opacity-60' : cls.border} border border-navy/10 shadow-xs text-xs space-y-1">
+                                    <div class="flex items-center justify-between gap-1">
+                                        <span class="font-extrabold text-navy ${cls.cancelled ? 'line-through' : ''}">${cls.timeStr}</span>
+                                        <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded ${cls.cancelled ? 'bg-rose-600 text-white' : cls.badge}">${cls.cancelled ? 'ODWOŁANE' : cls.form}</span>
+                                    </div>
+                                    <p class="font-extrabold text-navy leading-snug ${cls.cancelled ? 'line-through' : ''}">${cls.subjectName}</p>
+                                    <p class="text-[11px] text-navy/80 font-bold flex items-start gap-1">
+                                        <i data-lucide="map-pin" class="w-3 h-3 text-navy mt-0.5 shrink-0"></i> <span>${cls.room}</span>
+                                    </p>
+                                    <p class="text-[10px] text-navy/60 font-medium truncate">${cls.teacher}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
